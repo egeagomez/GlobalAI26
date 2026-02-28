@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fabric + MCP: La Nueva Arquitectura Inteligente</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --text-primary: #F5F5F5;
+  --highlight-1: #FFC107;
+  --highlight-2: #00E5FF;
+  --accent: #FF8A65;
+  --bg-dark: #1a1a2e;
+  --bg-darker: #0f0f1a;
+  --bg-section: #16213e;
+  --gray-dark: #2a2a3e;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Source Sans Pro', sans-serif;
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+.presentation {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+}
+
+.slide {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 80px;
+  opacity: 0;
+  transform: translateX(60px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  pointer-events: none;
+  background: url('fondo%20slides.jpg') center/cover no-repeat;
+}
+
+.slide.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: all;
+}
+
+.slide.exit-left {
+  opacity: 0;
+  transform: translateX(-60px);
+}
+
+.slide.enter-right {
+  transform: translateX(60px);
+}
+
+.slide.exit-right {
+  opacity: 0;
+  transform: translateX(60px);
+}
+
+.slide.enter-left {
+  transform: translateX(-60px);
+}
+
+/* ── Countdown Timer ── */
+.countdown {
+  position: fixed;
+  top: 16px;
+  right: 60px;
+  font-family: 'Source Sans Pro', sans-serif;
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: var(--highlight-1);
+  background: rgba(0,0,0,0.4);
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,193,7,0.3);
+  z-index: 1001;
+  transition: transform 0.3s ease, color 0.3s ease, border-color 0.3s ease, font-size 0.3s ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.countdown.warn {
+  color: #ff5252;
+  border-color: rgba(255,82,82,0.5);
+}
+
+.countdown.pulse {
+  animation: countdownPulse 0.6s ease;
+}
+
+@keyframes countdownPulse {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+/* ── Dot Navigation ── */
+.dot-nav {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 1000;
+}
+
+.dot-nav .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.dot-nav .dot.active {
+  background: var(--highlight-1);
+  transform: scale(1.4);
+  box-shadow: 0 0 8px var(--highlight-1);
+}
+
+.dot-nav .dot:hover {
+  background: rgba(255,255,255,0.5);
+}
+
+/* ── Section Label ── */
+.section-label {
+  position: fixed;
+  right: 0;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  padding: 12px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--highlight-2);
+  background: rgba(0,0,0,0.3);
+  border-left: 2px solid var(--highlight-2);
+  z-index: 1000;
+  transition: top 0.6s cubic-bezier(.4,0,.2,1);
+  border-radius: 0 0 0 8px;
+}
+
+/* ── Typography ── */
+h1 {
+  font-weight: 900;
+  font-size: 3rem;
+  line-height: 1.15;
+  margin-bottom: 24px;
+}
+
+h2 {
+  font-weight: 900;
+  font-size: 2.6rem;
+  margin-bottom: 20px;
+}
+
+h3 {
+  font-weight: 600;
+  font-size: 1.5rem;
+  margin-bottom: 16px;
+  color: var(--highlight-2);
+}
+
+p, li {
+  font-weight: 400;
+  font-size: 1.35rem;
+  line-height: 1.6;
+}
+
+.accent { color: var(--accent); }
+.highlight { color: var(--highlight-1); }
+.cyan { color: var(--highlight-2); }
+.bold { font-weight: 900; }
+
+/* ── Slide Specific Styles ── */
+
+/* Cover */
+.slide-cover {
+  background: url('fondo%20slides.jpg') center/cover no-repeat;
+  padding: 0;
+  flex-direction: row;
+}
+
+.slide-cover .cover-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px;
+  background: linear-gradient(135deg, rgba(15,15,26,0.92) 60%, transparent 100%);
+  height: 100%;
+}
+
+.slide-cover .cover-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: linear-gradient(270deg, rgba(15,15,26,0.5) 0%, transparent 100%);
+  height: 100%;
+}
+
+.slide-cover .cover-right img {
+  max-width: 90%;
+  max-height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 30px rgba(0,229,255,0.3));
+}
+
+.slide-cover h1 {
+  font-size: 2.4rem;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+
+.slide-cover .author {
+  font-size: 1.3rem;
+  color: var(--highlight-1);
+  font-weight: 600;
+  margin-top: 12px;
+}
+
+/* Sponsors */
+.slide-sponsors {
+  padding: 0;
+  background: #000;
+}
+
+.slide-sponsors img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Content slides */
+.content-left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 60px;
+  width: 100%;
+  height: 100%;
+}
+
+.text-block {
+  flex: 1;
+  max-width: 55%;
+}
+
+.visual-block {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visual-block svg {
+  max-width: 100%;
+  max-height: 70vh;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+ul li {
+  position: relative;
+  padding-left: 28px;
+  margin-bottom: 14px;
+}
+
+ul li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  color: var(--highlight-1);
+  font-weight: 900;
+}
+
+/* Code block */
+.code-block {
+  background: var(--bg-darker);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 24px;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  overflow-x: auto;
+  max-width: 100%;
+  position: relative;
+}
+
+.code-block .code-label {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 0.7rem;
+  color: var(--highlight-2);
+  font-family: 'Source Sans Pro', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.code-keyword { color: var(--highlight-2); }
+.code-string { color: var(--accent); }
+.code-prop { color: var(--highlight-1); }
+.code-comment { color: #666; }
+
+/* Agenda */
+.agenda-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+  max-width: 900px;
+}
+
+.agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 12px;
+  border-left: 3px solid var(--highlight-1);
+  transition: transform 0.3s, background 0.3s;
+}
+
+.agenda-item:hover {
+  transform: translateX(6px);
+  background: rgba(255,255,255,0.08);
+}
+
+.agenda-num {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--highlight-1);
+  min-width: 40px;
+}
+
+.agenda-text {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Cards grid */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  width: 100%;
+  max-width: 900px;
+}
+
+.card {
+  background: rgba(255,255,255,0.04);
+  border-radius: 16px;
+  padding: 28px;
+  border: 1px solid rgba(255,255,255,0.06);
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--highlight-2);
+}
+
+.card h3 { font-size: 1.2rem; margin-bottom: 10px; }
+.card p  { font-size: 1.05rem; color: rgba(245,245,245,0.7); }
+
+/* Wide card */
+.card-wide {
+  grid-column: span 2;
+}
+
+/* Animate-in elements */
+.fade-up {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.slide.active .fade-up {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.slide.active .fade-up:nth-child(2) { transition-delay: 0.15s; }
+.slide.active .fade-up:nth-child(3) { transition-delay: 0.3s; }
+.slide.active .fade-up:nth-child(4) { transition-delay: 0.45s; }
+.slide.active .fade-up:nth-child(5) { transition-delay: 0.6s; }
+.slide.active .fade-up:nth-child(6) { transition-delay: 0.75s; }
+
+/* Quote slide */
+.quote {
+  font-size: 2rem;
+  font-weight: 600;
+  font-style: italic;
+  text-align: center;
+  max-width: 800px;
+  line-height: 1.5;
+}
+
+.quote-author {
+  margin-top: 20px;
+  font-size: 1.1rem;
+  color: var(--highlight-1);
+  font-style: normal;
+}
+
+/* DevOps animation */
+@keyframes flowRight {
+  0% { transform: translateX(-10px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(10px); opacity: 0; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dash {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes typing {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+@keyframes blink {
+  50% { border-color: transparent; }
+}
+
+.anim-pulse { animation: pulse 2s infinite; }
+.anim-spin { animation: spin 3s linear infinite; }
+.anim-fade-in { animation: fadeInScale 0.8s ease forwards; }
+
+/* MCP Sequence */
+.sequence-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 800px;
+}
+
+.sequence-step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+  border-left: 3px solid var(--highlight-2);
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: all 0.4s ease;
+}
+
+.slide.active .sequence-step {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.slide.active .sequence-step:nth-child(1) { transition-delay: 0.1s; }
+.slide.active .sequence-step:nth-child(2) { transition-delay: 0.25s; }
+.slide.active .sequence-step:nth-child(3) { transition-delay: 0.4s; }
+.slide.active .sequence-step:nth-child(4) { transition-delay: 0.55s; }
+.slide.active .sequence-step:nth-child(5) { transition-delay: 0.7s; }
+.slide.active .sequence-step:nth-child(6) { transition-delay: 0.85s; }
+
+.step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--highlight-2);
+  color: var(--bg-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.step-text {
+  font-size: 1.1rem;
+}
+
+/* Full-width image */
+.full-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Keyboard hint */
+.kb-hint {
+  position: fixed;
+  bottom: 50px;
+  right: 20px;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.25);
+  z-index: 1000;
+}
+
+/* Progress bar */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--highlight-1), var(--highlight-2));
+  z-index: 1001;
+  transition: width 0.4s ease;
+}
+
+/* Center layout */
+.center-content {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Icon inline SVGs */
+.icon-inline {
+  width: 48px;
+  height: 48px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  h1 { font-size: 2.2rem; }
+  h2 { font-size: 2rem;   }
+  p, li { font-size: 1.1rem; }
+  .slide { padding: 40px; }
+  .content-left { flex-direction: column; gap: 30px; }
+  .text-block { max-width: 100%; }
+  .agenda-grid { grid-template-columns: 1fr; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .card-wide { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="section-label" id="sectionLabel">INICIO</div>
+
+<div class="presentation" id="presentation">
+
+  <!-- ═══════════════ SLIDE 0: PORTADA ═══════════════ -->
+  <div class="slide slide-cover active" data-section="Inicio">
+    <div class="cover-left">
+      <h1 class="fade-up">Fabric + MCP:<br><span class="cyan">La Nueva Arquitectura Inteligente</span><br>para Modelos Semánticos y Reports</h1>
+      <p class="author fade-up">Miguel Egea</p>
+    </div>
+    <div class="cover-right">
+      <img src="AgentCamp%20Graphics%202%20(1650%20x%201150).png" alt="AgentCamp Logo">
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 1: PATROCINADORES ═══════════════ -->
+  <div class="slide slide-sponsors" data-section="Inicio">
+    <img src="patrocinio.jpg" alt="Gracias Patrocinadores" class="full-img">
+  </div>
+
+  <!-- ═══════════════ SLIDE 2: ABSTRACT ═══════════════ -->
+  <div class="slide" data-section="Introducción">
+    <div class="center-content">
+      <h2 class="fade-up">¿De qué va esta sesión?</h2>
+      <svg width="80" height="80" viewBox="0 0 80 80" class="fade-up" style="margin-bottom:10px;">
+        <circle cx="40" cy="40" r="36" fill="none" stroke="var(--highlight-2)" stroke-width="2" stroke-dasharray="4 4">
+          <animateTransform attributeName="transform" type="rotate" from="0 40 40" to="360 40 40" dur="12s" repeatCount="indefinite"/>
+        </circle>
+        <path d="M28 32 L40 20 L52 32" fill="none" stroke="var(--highlight-1)" stroke-width="2.5" stroke-linecap="round">
+          <animate attributeName="d" values="M28 32 L40 20 L52 32;M28 28 L40 16 L52 28;M28 32 L40 20 L52 32" dur="2s" repeatCount="indefinite"/>
+        </path>
+        <rect x="32" y="34" width="16" height="20" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/>
+        <line x1="36" y1="40" x2="44" y2="40" stroke="var(--text-primary)" stroke-width="1.5"/>
+        <line x1="36" y1="45" x2="44" y2="45" stroke="var(--text-primary)" stroke-width="1.5"/>
+        <line x1="36" y1="50" x2="42" y2="50" stroke="var(--text-primary)" stroke-width="1.5"/>
+      </svg>
+      <p class="fade-up" style="max-width:700px; text-align:center; font-size:1.25rem;">
+        Un servidor <span class="highlight">MCP</span> que <span class="cyan">parsea modelos semánticos</span>, infiere dependencias,
+        genera documentación con IA y crea <span class="accent">mockups SVG</span> de reports automáticamente.
+      </p>
+      <p class="fade-up" style="color:rgba(245,245,245,0.5); font-size:1rem; margin-top:8px;">
+        Automatización inteligente para reducir tiempos, errores y fricción en BI
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 3: OBJETIVOS ═══════════════ -->
+  <div class="slide" data-section="Introducción">
+    <div class="center-content">
+      <h2 class="fade-up">Objetivo</h2>
+      <svg width="120" height="120" viewBox="0 0 120 120" class="fade-up" style="margin-bottom:10px;">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+        <circle cx="60" cy="60" r="35" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+        <circle cx="60" cy="60" r="20" fill="none" stroke="var(--highlight-1)" stroke-width="2.5"/>
+        <circle cx="60" cy="60" r="6" fill="var(--accent)">
+          <animate attributeName="r" values="6;8;6" dur="1.5s" repeatCount="indefinite"/>
+        </circle>
+        <line x1="85" y1="35" x2="65" y2="55" stroke="var(--highlight-2)" stroke-width="2" stroke-linecap="round">
+          <animate attributeName="opacity" values="1;0.4;1" dur="2s" repeatCount="indefinite"/>
+        </line>
+        <polygon points="86,30 90,38 82,38" fill="var(--highlight-2)">
+          <animate attributeName="opacity" values="1;0.4;1" dur="2s" repeatCount="indefinite"/>
+        </polygon>
+      </svg>
+      <p class="fade-up" style="max-width:700px; text-align:center; font-size:1.35rem;">
+        Compartir <span class="highlight">experiencia real</span> usando agentes IA
+        para <span class="cyan">mejorar y agilizar</span> el día a día
+        de los profesionales de datos.
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 4: AGENDA ═══════════════ -->
+  <div class="slide" data-section="Introducción">
+    <h2 class="fade-up" style="margin-bottom:30px;">Agenda</h2>
+    <div class="agenda-grid">
+      <div class="agenda-item fade-up"><span class="agenda-num">01</span><span class="agenda-text">Formatos en Power BI</span></div>
+      <div class="agenda-item fade-up"><span class="agenda-num">02</span><span class="agenda-text">TMDL y PBIR</span></div>
+      <div class="agenda-item fade-up"><span class="agenda-num">03</span><span class="agenda-text">Model Context Protocol</span></div>
+      <div class="agenda-item fade-up"><span class="agenda-num">04</span><span class="agenda-text">Vibe Coding & Guardrails</span></div>
+      <div class="agenda-item fade-up"><span class="agenda-num">05</span><span class="agenda-text">Demo en vivo</span></div>
+      <div class="agenda-item fade-up"><span class="agenda-num">06</span><span class="agenda-text">Preguntas y cierre</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 5: FORMATOS — EVOLUCIÓN ═══════════════ -->
+  <div class="slide" data-section="Formatos Power BI">
+    <div class="content-left">
+      <div class="text-block">
+        <h2 class="fade-up">La evolución de<br>los formatos</h2>
+        <p class="fade-up" style="color:rgba(245,245,245,0.7);">La entrada de <span class="highlight">Rui Romano</span> en Microsoft impulsó formatos más abiertos y transparentes.</p>
+        <p class="fade-up" style="margin-top:12px;">Los modelos semánticos ahora se definen en <span class="cyan">YAML (TMDL)</span> — una variante que mezcla YAML y JSON.</p>
+      </div>
+      <div class="visual-block fade-up">
+        <!-- Animated PBIX to TMDL evolution -->
+        <svg viewBox="0 0 420 320" width="420" height="320">
+          <!-- Old format: PBIX box -->
+          <rect x="20" y="40" width="140" height="180" rx="14" fill="rgba(255,138,101,0.15)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="90" y="75" fill="var(--accent)" font-size="18" font-weight="900" text-anchor="middle">.PBIX</text>
+          <text x="90" y="100" fill="var(--text-primary)" font-size="11" text-anchor="middle" opacity="0.6">ZIP Container</text>
+          <rect x="40" y="115" width="100" height="24" rx="6" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="90" y="132" fill="var(--text-primary)" font-size="10" text-anchor="middle">MetaDatos Modelo</text>
+          <rect x="40" y="147" width="100" height="24" rx="6" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="90" y="164" fill="var(--text-primary)" font-size="10" text-anchor="middle">MetaDatos Report</text>
+          <rect x="40" y="179" width="100" height="24" rx="6" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="90" y="196" fill="var(--text-primary)" font-size="10" text-anchor="middle">cache.abf</text>
+
+          <!-- Arrow -->
+          <line x1="175" y1="130" x2="245" y2="130" stroke="var(--highlight-1)" stroke-width="2.5" stroke-dasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="20;0" dur="1.5s" repeatCount="indefinite"/>
+          </line>
+          <polygon points="245,124 258,130 245,136" fill="var(--highlight-1)"/>
+
+          <!-- New format: TMDL/PBIR files -->
+          <rect x="265" y="20" width="140" height="270" rx="14" fill="rgba(0,229,255,0.08)" stroke="var(--highlight-2)" stroke-width="2"/>
+          <text x="335" y="50" fill="var(--highlight-2)" font-size="16" font-weight="900" text-anchor="middle">TMDL + PBIR</text>
+          <text x="335" y="70" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.5">Archivos individuales</text>
+
+          <!-- File icons -->
+          <g transform="translate(280, 82)">
+            <rect width="90" height="28" rx="6" fill="rgba(255,193,7,0.12)" stroke="var(--highlight-1)" stroke-width="1"/>
+            <text x="45" y="18" fill="var(--highlight-1)" font-size="10" text-anchor="middle" font-weight="600">model.tmdl</text>
+          </g>
+          <g transform="translate(280, 118)">
+            <rect width="90" height="28" rx="6" fill="rgba(255,193,7,0.12)" stroke="var(--highlight-1)" stroke-width="1"/>
+            <text x="45" y="18" fill="var(--highlight-1)" font-size="10" text-anchor="middle" font-weight="600">tables/*.tmdl</text>
+          </g>
+          <g transform="translate(280, 154)">
+            <rect width="90" height="28" rx="6" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="1"/>
+            <text x="45" y="18" fill="var(--highlight-2)" font-size="10" text-anchor="middle" font-weight="600">report.pbir</text>
+          </g>
+          <g transform="translate(280, 190)">
+            <rect width="90" height="28" rx="6" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="1"/>
+            <text x="45" y="18" fill="var(--highlight-2)" font-size="10" text-anchor="middle" font-weight="600">pages/*.json</text>
+          </g>
+          <g transform="translate(280, 226)">
+            <rect width="90" height="28" rx="6" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="1"/>
+            <text x="45" y="18" fill="var(--highlight-2)" font-size="10" text-anchor="middle" font-weight="600">visuals/*.json</text>
+          </g>
+
+          <!-- Git icon at bottom right -->
+          <g transform="translate(335, 275)">
+            <circle r="16" fill="none" stroke="var(--accent)" stroke-width="1.5">
+              <animate attributeName="r" values="16;18;16" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <text y="5" fill="var(--accent)" font-size="11" font-weight="900" text-anchor="middle">GIT</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 6: TMDL — CASOS DE USO ═══════════════ -->
+  <div class="slide" data-section="Formatos Power BI">
+    <div class="center-content">
+      <h2 class="fade-up">¿Para qué nos sirve<br>el formato abierto?</h2>
+      <div class="cards-grid" style="margin-top:20px;">
+        <div class="card fade-up">
+          <h3>📐 Nomenclatura unificada</h3>
+          <p>Aplicar convenciones de nombres automáticamente en tablas, columnas y medidas</p>
+        </div>
+        <div class="card fade-up">
+          <h3>🔍 Medidas duplicadas</h3>
+          <p>Detectar medidas repetidas o inconsistentes entre modelos</p>
+        </div>
+        <div class="card fade-up">
+          <h3>⚙️ Particiones al vuelo</h3>
+          <p>Generar y modificar particiones de datos programáticamente</p>
+        </div>
+        <div class="card fade-up">
+          <h3>🚀 Integración CI/CD</h3>
+          <p>Git-friendly: cada archivo se versiona de forma independiente</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 7: TMDL — CÓDIGO ═══════════════ -->
+  <div class="slide" data-section="Formatos Power BI">
+    <div class="content-left">
+      <div class="text-block" style="max-width:50%;">
+        <h2 class="fade-up">Estructura TMDL</h2>
+        <p class="fade-up" style="color:rgba(245,245,245,0.6); font-size:1.1rem;">Cada tabla es un archivo legible con su estructura, lineage y partición M.</p>
+      </div>
+      <div class="visual-block fade-up" style="flex:1.2;">
+        <div class="code-block" style="font-size:0.85rem;">
+          <span class="code-label">DimCustomer.tmdl</span>
+<pre style="color:var(--text-primary); margin:0;">
+<span class="code-keyword">table</span> DimCustomer
+  lineageTag: <span class="code-string">35d3632a-cb9b-...</span>
+
+  <span class="code-keyword">column</span> <span class="code-prop">CustomerKey</span>
+    dataType: <span class="code-string">int64</span>
+    summarizeBy: <span class="code-string">none</span>
+    sourceColumn: CustomerKey
+
+  <span class="code-keyword">column</span> <span class="code-prop">EmailAddress</span>
+    dataType: <span class="code-string">string</span>
+    sourceColumn: EmailAddress
+
+  <span class="code-keyword">column</span> <span class="code-prop">YearlyIncome</span>
+    dataType: <span class="code-string">decimal</span>
+    formatString: <span class="code-string">#,0.## "€"</span>
+    <span class="code-comment">annotation</span> PBI_FormatHint = <span class="code-string">{"currencyCulture":"es-ES"}</span>
+
+  <span class="code-keyword">partition</span> DimCustomer = <span class="code-prop">m</span>
+    mode: <span class="code-string">import</span>
+    source = <span class="code-string">Sql.Databases("localhost")</span>
+</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 8: DEVOPS PIPELINE — ANIMACIÓN ═══════════════ -->
+  <div class="slide" data-section="Formatos Power BI">
+    <h2 class="fade-up" style="margin-bottom:10px;">Pipeline CI/CD con Agentes IA</h2>
+    <div class="fade-up">
+      <svg viewBox="0 0 960 380" width="920" height="370">
+        <defs>
+          <!-- Glow filter for active stages -->
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <!-- Motion path for the traveling file -->
+          <path id="pipelinePath" d="M70,200 L210,200 L260,200 L400,200 L450,200 L590,200 L640,200 L780,200 L830,200" fill="none"/>
+        </defs>
+
+        <!-- ════ STAGE 1: DEV — VS Code icon ════ -->
+        <rect x="10" y="120" width="130" height="110" rx="14" fill="rgba(0,229,255,0.08)" stroke="#0078d4" stroke-width="2"/>
+        <!-- VS Code icon (simplified from Microsoft's official SVG) -->
+        <g transform="translate(42, 135)">
+          <path d="M2,12.5 L12,2 L22,7 L22,23 L12,28 L2,17.5 Z" fill="none" stroke="#0078d4" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M12,2 L22,7 L12,14 L2,7 Z" fill="rgba(0,120,212,0.3)" stroke="none"/>
+          <polyline points="6,10 12,14 6,20" fill="none" stroke="#00E5FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="14" y1="10" x2="20" y2="10" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+          <line x1="14" y1="14" x2="18" y2="14" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+          <line x1="14" y1="18" x2="19" y2="18" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        </g>
+        <text x="75" y="178" fill="#0078d4" font-size="13" font-weight="900" text-anchor="middle">VS Code</text>
+        <text x="75" y="195" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">Editar TMDL</text>
+        <text x="75" y="210" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">& PBIR</text>
+
+        <!-- Arrow 1 (animated dashes) -->
+        <line x1="145" y1="185" x2="192" y2="185" stroke="var(--highlight-1)" stroke-width="2" stroke-dasharray="5 3">
+          <animate attributeName="stroke-dashoffset" values="16;0" dur="1s" repeatCount="indefinite"/>
+        </line>
+        <polygon points="192,179 205,185 192,191" fill="var(--highlight-1)"/>
+
+        <!-- ════ STAGE 2: GIT — Git icon ════ -->
+        <rect x="207" y="120" width="130" height="110" rx="14" fill="rgba(240,80,50,0.08)" stroke="#f05032" stroke-width="2"/>
+        <!-- Git icon (from git-scm, simplified) -->
+        <g transform="translate(245, 132)">
+          <path d="M22,11 L13,2 C12.2,1.2 11,1.2 10.2,2 L8,4.2 L10.8,7 C11.6,6.7 12.6,6.9 13.2,7.5 C13.8,8.1 14,9 13.7,9.9 L16.3,12.5 C17.2,12.1 18.3,12.3 18.9,13 C19.7,13.8 19.7,15 18.9,15.8 C18.1,16.6 16.9,16.6 16.1,15.8 C15.4,15.1 15.3,14 15.7,13.2 L13.3,10.8 L13.3,17 C13.5,17.1 13.7,17.3 13.9,17.5 C14.7,18.3 14.7,19.5 13.9,20.3 C13.1,21.1 11.9,21.1 11.1,20.3 C10.3,19.5 10.3,18.3 11.1,17.5 C11.3,17.3 11.6,17.1 11.8,17 L11.8,10.6 C11.6,10.5 11.3,10.3 11.1,10.1 C10.4,9.4 10.3,8.4 10.7,7.6 L8,4.8 L2,10.8 C1.2,11.6 1.2,12.8 2,13.6 L11,22.6 C11.8,23.4 13,23.4 13.8,22.6 L22,14.4 C22.8,13.6 22.8,12.4 22,11.6 Z" fill="#f05032" opacity="0.9"/>
+        </g>
+        <text x="272" y="178" fill="#f05032" font-size="13" font-weight="900" text-anchor="middle">GIT PUSH</text>
+        <text x="272" y="195" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">Branch feature</text>
+        <!-- Git branch visual -->
+        <g transform="translate(252, 207)">
+          <circle r="3.5" fill="#f05032"/><circle cx="15" r="3.5" fill="#00E5FF"/><circle cx="30" r="3.5" fill="var(--accent)"/>
+          <line x1="3.5" y1="0" x2="11.5" y2="0" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+          <line x1="18.5" y1="0" x2="26.5" y2="0" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+        </g>
+
+        <!-- Arrow 2 -->
+        <line x1="342" y1="185" x2="392" y2="185" stroke="var(--highlight-1)" stroke-width="2" stroke-dasharray="5 3">
+          <animate attributeName="stroke-dashoffset" values="16;0" dur="1s" repeatCount="indefinite"/>
+        </line>
+        <polygon points="392,179 405,185 392,191" fill="var(--highlight-1)"/>
+
+        <!-- ════ STAGE 3: PULL REQUEST — Azure DevOps icon ════ -->
+        <rect x="407" y="120" width="130" height="110" rx="14" fill="rgba(255,138,101,0.08)" stroke="#0078d4" stroke-width="2"/>
+        <!-- Azure DevOps icon (simplified board/PR icon) -->
+        <g transform="translate(447, 132)">
+          <!-- Azure DevOps logo shape -->
+          <path d="M0,8 L4,4 L20,0 L24,4 L24,18 L18,24 L6,20 L0,20 Z" fill="none" stroke="#0078d4" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M4,4 L4,16 L18,20 L18,6 Z" fill="rgba(0,120,212,0.2)"/>
+          <!-- PR merge icon inside -->
+          <circle cx="9" cy="9" r="2" fill="none" stroke="var(--accent)" stroke-width="1.3"/>
+          <circle cx="15" cy="16" r="2" fill="none" stroke="var(--accent)" stroke-width="1.3"/>
+          <path d="M11,9 L13,9 L13,14 L15,14" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-linecap="round"/>
+        </g>
+        <text x="472" y="176" fill="#0078d4" font-size="12" font-weight="900" text-anchor="middle">PULL REQUEST</text>
+        <text x="472" y="193" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">Code Review</text>
+
+        <!-- AI AGENT floating above PR — GitHub Copilot icon -->
+        <g transform="translate(472, 55)">
+          <rect x="-58" y="-28" width="116" height="52" rx="12" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="1.5">
+            <animate attributeName="y" values="-28;-33;-28" dur="2.5s" repeatCount="indefinite"/>
+          </rect>
+          <!-- Copilot sparkle icon -->
+          <g transform="translate(-48, -20)">
+            <path d="M8,0 L10,6 L16,8 L10,10 L8,16 L6,10 L0,8 L6,6 Z" fill="var(--highlight-2)" opacity="0.8">
+              <animate attributeName="opacity" values="0.8;1;0.8" dur="1.5s" repeatCount="indefinite"/>
+            </path>
+          </g>
+          <text x="4" y="-6" fill="var(--highlight-2)" font-size="11" font-weight="900" text-anchor="middle">AI Agent</text>
+          <text x="4" y="10" fill="var(--text-primary)" font-size="9" text-anchor="middle" opacity="0.6">Revisa estilo & docs</text>
+          <line x1="4" y1="24" x2="4" y2="65" stroke="var(--highlight-2)" stroke-width="1" stroke-dasharray="3 3" opacity="0.4">
+            <animate attributeName="stroke-dashoffset" values="12;0" dur="1s" repeatCount="indefinite"/>
+          </line>
+        </g>
+
+        <!-- Arrow 3 -->
+        <line x1="542" y1="185" x2="592" y2="185" stroke="var(--highlight-1)" stroke-width="2" stroke-dasharray="5 3">
+          <animate attributeName="stroke-dashoffset" values="16;0" dur="1s" repeatCount="indefinite"/>
+        </line>
+        <polygon points="592,179 605,185 592,191" fill="var(--highlight-1)"/>
+
+        <!-- ════ STAGE 4: MCP SERVER ════ -->
+        <rect x="607" y="120" width="130" height="110" rx="14" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="2.5" filter="url(#glow)">
+          <animate attributeName="stroke-width" values="2;3;2" dur="2s" repeatCount="indefinite"/>
+        </rect>
+        <!-- MCP / Protocol icon -->
+        <g transform="translate(647, 130)">
+          <!-- Hub and spokes -->
+          <circle cx="12" cy="12" r="6" fill="none" stroke="var(--highlight-2)" stroke-width="1.5">
+            <animate attributeName="r" values="6;7;6" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="12" cy="12" r="2.5" fill="var(--highlight-2)" opacity="0.6"/>
+          <line x1="12" y1="0" x2="12" y2="6" stroke="var(--highlight-2)" stroke-width="1.2"/>
+          <line x1="12" y1="18" x2="12" y2="24" stroke="var(--highlight-2)" stroke-width="1.2"/>
+          <line x1="0" y1="12" x2="6" y2="12" stroke="var(--highlight-2)" stroke-width="1.2"/>
+          <line x1="18" y1="12" x2="24" y2="12" stroke="var(--highlight-2)" stroke-width="1.2"/>
+          <circle cx="12" cy="0" r="2" fill="var(--highlight-2)" opacity="0.5"/>
+          <circle cx="12" cy="24" r="2" fill="var(--highlight-2)" opacity="0.5"/>
+          <circle cx="0" cy="12" r="2" fill="var(--highlight-2)" opacity="0.5"/>
+          <circle cx="24" cy="12" r="2" fill="var(--highlight-2)" opacity="0.5"/>
+        </g>
+        <text x="672" y="178" fill="var(--highlight-2)" font-size="13" font-weight="900" text-anchor="middle">MCP Server</text>
+        <text x="672" y="195" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">Documenta</text>
+        <text x="672" y="210" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">Valida • Genera</text>
+
+        <!-- Arrow 4 -->
+        <line x1="742" y1="185" x2="792" y2="185" stroke="var(--highlight-1)" stroke-width="2" stroke-dasharray="5 3">
+          <animate attributeName="stroke-dashoffset" values="16;0" dur="1s" repeatCount="indefinite"/>
+        </line>
+        <polygon points="792,179 805,185 792,191" fill="var(--highlight-1)"/>
+
+        <!-- ════ STAGE 5: DEPLOY — Microsoft Fabric icon ════ -->
+        <rect x="807" y="120" width="130" height="110" rx="14" fill="rgba(255,193,7,0.08)" stroke="var(--highlight-1)" stroke-width="2"/>
+        <!-- Fabric icon (simplified from Microsoft's official design) -->
+        <g transform="translate(847, 130)">
+          <!-- Fabric diamond/rhombus shape -->
+          <path d="M12,0 L24,8 L24,18 L12,26 L0,18 L0,8 Z" fill="none" stroke="var(--highlight-1)" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M0,8 L12,16 L24,8" fill="none" stroke="var(--highlight-1)" stroke-width="1" opacity="0.5"/>
+          <path d="M12,16 L12,26" fill="none" stroke="var(--highlight-1)" stroke-width="1" opacity="0.5"/>
+          <path d="M4,5 L12,10 L20,5" fill="none" stroke="var(--highlight-1)" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+          <!-- Inner data layers -->
+          <rect x="6" y="11" width="5" height="3" rx="0.5" fill="var(--highlight-1)" opacity="0.4"/>
+          <rect x="13" y="11" width="5" height="3" rx="0.5" fill="var(--highlight-1)" opacity="0.6"/>
+          <rect x="9" y="16" width="6" height="3" rx="0.5" fill="var(--highlight-1)" opacity="0.5"/>
+        </g>
+        <text x="872" y="178" fill="var(--highlight-1)" font-size="13" font-weight="900" text-anchor="middle">DEPLOY</text>
+        <text x="872" y="195" fill="var(--text-primary)" font-size="10" text-anchor="middle" opacity="0.6">Microsoft Fabric</text>
+        <!-- Check mark -->
+        <g transform="translate(872, 216)">
+          <circle r="9" fill="none" stroke="#4CAF50" stroke-width="1.5"/>
+          <polyline points="-4,0 -1,3.5 5,-3.5" fill="none" stroke="#4CAF50" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- ════ ANIMATED TRAVELING FILE ════ -->
+        <!-- File that morphs through stages: document → git-blob → merged → validated → deployed -->
+        <g>
+          <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;0.12;0.12;0.25;0.25;0.5;0.5;0.75;0.75;1;1" keyTimes="0;0.15;0.2;0.35;0.4;0.55;0.6;0.75;0.8;0.95;1" calcMode="linear">
+            <mpath href="#pipelinePath"/>
+          </animateMotion>
+
+          <!-- Stage 1: TMDL document shape -->
+          <rect x="-10" y="-30" width="20" height="24" rx="3" fill="none" stroke="var(--highlight-2)" stroke-width="1.5" opacity="0">
+            <animate attributeName="opacity" values="1;1;0;0;0;0;0;0;0;0;0" keyTimes="0;0.14;0.2;0.25;0.4;0.55;0.6;0.75;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+          </rect>
+          <text x="0" y="-15" font-size="6" fill="var(--highlight-2)" text-anchor="middle" font-weight="700" opacity="0">
+            .tmdl
+            <animate attributeName="opacity" values="1;1;0;0;0;0;0;0;0;0;0" keyTimes="0;0.14;0.2;0.25;0.4;0.55;0.6;0.75;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+          </text>
+
+          <!-- Stage 2: Git blob (circle) -->
+          <circle cx="0" cy="-18" r="10" fill="none" stroke="#f05032" stroke-width="1.5" opacity="0">
+            <animate attributeName="opacity" values="0;0;1;1;0;0;0;0;0;0;0" keyTimes="0;0.14;0.2;0.34;0.4;0.55;0.6;0.75;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+          </circle>
+          <text x="0" y="-14" font-size="6" fill="#f05032" text-anchor="middle" font-weight="700" opacity="0">
+            blob
+            <animate attributeName="opacity" values="0;0;1;1;0;0;0;0;0;0;0" keyTimes="0;0.14;0.2;0.34;0.4;0.55;0.6;0.75;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+          </text>
+
+          <!-- Stage 3: PR merge (two circles merging) -->
+          <g opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;1;1;0;0;0;0;0" keyTimes="0;0.14;0.2;0.34;0.4;0.54;0.6;0.75;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+            <circle cx="-6" cy="-22" r="6" fill="none" stroke="var(--accent)" stroke-width="1.3"/>
+            <circle cx="6" cy="-14" r="6" fill="none" stroke="#0078d4" stroke-width="1.3"/>
+            <line x1="-2" y1="-18" x2="2" y2="-16" stroke="var(--text-primary)" stroke-width="1" opacity="0.6"/>
+            <text x="0" y="-5" font-size="5" fill="var(--accent)" text-anchor="middle" font-weight="700">merge</text>
+          </g>
+
+          <!-- Stage 4: Validated doc (document + checkmark) -->
+          <g opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;1;1;0;0;0" keyTimes="0;0.14;0.2;0.34;0.4;0.54;0.6;0.74;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+            <rect x="-10" y="-30" width="20" height="24" rx="3" fill="none" stroke="var(--highlight-2)" stroke-width="1.5"/>
+            <polyline points="-4,-18 -1,-14 6,-22" fill="none" stroke="#4CAF50" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="0" y="-3" font-size="5" fill="#4CAF50" text-anchor="middle" font-weight="700">valid</text>
+          </g>
+
+          <!-- Stage 5: Deployed (diamond/Fabric shape) -->
+          <g opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;1;0" keyTimes="0;0.14;0.2;0.34;0.4;0.54;0.6;0.74;0.8;0.95;1" dur="10s" repeatCount="indefinite"/>
+            <polygon points="0,-28 12,-18 0,-8 -12,-18" fill="none" stroke="var(--highlight-1)" stroke-width="1.5" stroke-linejoin="round">
+              <animate attributeName="stroke" values="#FFC107;#4CAF50;#FFC107" dur="1s" repeatCount="indefinite"/>
+            </polygon>
+            <text x="0" y="-15" font-size="6" fill="var(--highlight-1)" text-anchor="middle" font-weight="900">✓</text>
+            <text x="0" y="-3" font-size="5" fill="var(--highlight-1)" text-anchor="middle" font-weight="700">deploy</text>
+          </g>
+
+          <!-- Glow trail behind the file -->
+          <circle cx="0" cy="-18" r="4" fill="var(--highlight-1)" opacity="0.2">
+            <animate attributeName="r" values="4;8;4" dur="1.5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.3;0;0.3" dur="1.5s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+
+        <!-- ════ BOTTOM NOTES ════ -->
+        <!-- Jinja template note -->
+        <g transform="translate(672, 260)">
+          <rect x="-80" y="0" width="160" height="46" rx="8" fill="rgba(255,138,101,0.06)" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4 2"/>
+          <text y="18" fill="var(--accent)" font-size="10" font-weight="600" text-anchor="middle">📝 Jinja Templates</text>
+          <text y="35" fill="var(--text-primary)" font-size="9" text-anchor="middle" opacity="0.5">Docs siempre actualizadas</text>
+        </g>
+
+        <!-- Style guide check note -->
+        <g transform="translate(672, 320)">
+          <rect x="-80" y="0" width="160" height="34" rx="8" fill="rgba(0,229,255,0.05)" stroke="var(--highlight-2)" stroke-width="1" stroke-dasharray="4 2"/>
+          <text y="21" fill="var(--highlight-2)" font-size="10" font-weight="600" text-anchor="middle">✅ Guía de estilo automática</text>
+        </g>
+
+        <!-- Motion path (invisible, for the animated file) -->
+        <path d="M75,200 C75,200 140,200 272,200 C272,200 340,200 472,200 C472,200 540,200 672,200 C672,200 740,200 872,200" fill="none" stroke="none" id="travelPath"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 9: PBIR — VISUAL.JSON ═══════════════ -->
+  <div class="slide" data-section="Formatos Power BI">
+    <div class="content-left">
+      <div class="text-block" style="max-width:45%;">
+        <h2 class="fade-up">Formato PBIR</h2>
+        <p class="fade-up" style="color:rgba(245,245,245,0.7); font-size:1.15rem;">
+          Los reports se guardan <span class="cyan">separando cada visual</span> en su propio JSON.
+        </p>
+        <p class="fade-up" style="color:rgba(245,245,245,0.5); font-size:1rem; margin-top:12px;">
+          Podemos identificar <span class="highlight">Entity</span>, <span class="highlight">Property</span> y <span class="highlight">Aggregation</span> para mapear dependencias entre informes y datasets.
+        </p>
+      </div>
+      <div class="visual-block fade-up" style="flex:1.3;">
+        <div class="code-block" style="font-size:0.8rem;">
+          <span class="code-label">visual.json</span>
+<pre style="color:var(--text-primary); margin:0;">
+{
+  <span class="code-prop">"visualType"</span>: <span class="code-string">"funnel"</span>,
+  <span class="code-prop">"query"</span>: {
+    <span class="code-prop">"Category"</span>: {
+      <span class="code-prop">"field"</span>: {
+        <span class="code-keyword">"Column"</span>: {
+          <span class="code-prop">"Entity"</span>: <span class="code-string">"DimCustomer"</span>,
+          <span class="code-prop">"Property"</span>: <span class="code-string">"SpanishEducation"</span>
+        }
+      }
+    },
+    <span class="code-prop">"Y"</span>: {
+      <span class="code-prop">"field"</span>: {
+        <span class="code-keyword">"Aggregation"</span>: {
+          <span class="code-prop">"Entity"</span>: <span class="code-string">"FactInternetSales"</span>,
+          <span class="code-prop">"Property"</span>: <span class="code-string">"TotalProductCost"</span>,
+          <span class="code-prop">"Function"</span>: <span class="code-string">Sum</span>
+        }
+      }
+    }
+  }
+}
+</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 10: MCP — INTRO ═══════════════ -->
+  <div class="slide" data-section="MCP">
+    <div class="center-content">
+      <h2 class="fade-up">Model Context Protocol</h2>
+      <svg viewBox="0 0 300 200" width="260" height="180" class="fade-up" style="margin:10px 0;">
+        <!-- Central hub -->
+        <circle cx="150" cy="100" r="30" fill="rgba(0,229,255,0.15)" stroke="var(--highlight-2)" stroke-width="2.5">
+          <animate attributeName="r" values="30;33;30" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <text x="150" y="96" fill="var(--highlight-2)" font-size="11" font-weight="900" text-anchor="middle">MCP</text>
+        <text x="150" y="110" fill="var(--text-primary)" font-size="9" text-anchor="middle">Server</text>
+
+        <!-- Client 1 - top left -->
+        <rect x="15" y="15" width="70" height="36" rx="8" fill="rgba(255,193,7,0.1)" stroke="var(--highlight-1)" stroke-width="1.5"/>
+        <text x="50" y="38" fill="var(--highlight-1)" font-size="9" font-weight="600" text-anchor="middle">Copilot</text>
+        <line x1="85" y1="40" x2="125" y2="80" stroke="var(--highlight-1)" stroke-width="1.5" stroke-dasharray="4 3">
+          <animate attributeName="stroke-dashoffset" values="14;0" dur="1.2s" repeatCount="indefinite"/>
+        </line>
+
+        <!-- Client 2 - top right -->
+        <rect x="215" y="15" width="70" height="36" rx="8" fill="rgba(255,138,101,0.1)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="250" y="38" fill="var(--accent)" font-size="9" font-weight="600" text-anchor="middle">Claude</text>
+        <line x1="215" y1="40" x2="175" y2="80" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3">
+          <animate attributeName="stroke-dashoffset" values="14;0" dur="1.2s" repeatCount="indefinite"/>
+        </line>
+
+        <!-- Tool 1 - bottom left -->
+        <rect x="15" y="150" width="70" height="36" rx="8" fill="rgba(0,229,255,0.08)" stroke="var(--highlight-2)" stroke-width="1"/>
+        <text x="50" y="172" fill="var(--highlight-2)" font-size="8" font-weight="600" text-anchor="middle">Fabric API</text>
+        <line x1="85" y1="162" x2="125" y2="125" stroke="var(--highlight-2)" stroke-width="1.5" stroke-dasharray="4 3">
+          <animate attributeName="stroke-dashoffset" values="14;0" dur="1.4s" repeatCount="indefinite"/>
+        </line>
+
+        <!-- Tool 2 - bottom right -->
+        <rect x="215" y="150" width="70" height="36" rx="8" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+        <text x="250" y="172" fill="var(--text-primary)" font-size="8" font-weight="600" text-anchor="middle">Parser</text>
+        <line x1="215" y1="162" x2="175" y2="125" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" stroke-dasharray="4 3">
+          <animate attributeName="stroke-dashoffset" values="14;0" dur="1.4s" repeatCount="indefinite"/>
+        </line>
+      </svg>
+      <p class="fade-up" style="max-width:650px; text-align:center; font-size:1.2rem;">
+        Un <span class="highlight">protocolo abierto</span> que conecta modelos de IA con herramientas externas de forma estandarizada.
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 11: MCP — PASO A PASO 1 ═══════════════ -->
+  <div class="slide" data-section="MCP">
+    <h2 class="fade-up" style="margin-bottom:16px;">Construyendo un MCP Server <span class="cyan">(1/3)</span></h2>
+    <h3 class="fade-up" style="color:var(--highlight-1);">Concepción y estructura</h3>
+    <div class="sequence-container" style="margin-top:10px;">
+      <div class="sequence-step">
+        <span class="step-num">1</span>
+        <span class="step-text">Definir el <span class="highlight">dominio</span>: ¿qué herramientas expone el servidor?</span>
+      </div>
+      <div class="sequence-step">
+        <span class="step-num">2</span>
+        <span class="step-text">Crear la clase base con <span class="cyan">herencia</span> de <code>mcp.server.Server</code></span>
+      </div>
+      <div class="sequence-step">
+        <span class="step-num">3</span>
+        <span class="step-text">Organizar en <span class="accent">módulos</span>: parsers, generators, validators</span>
+      </div>
+      <div class="sequence-step">
+        <span class="step-num">4</span>
+        <span class="step-text">Decorar métodos con <span class="highlight">@tool</span> para exponerlos al protocolo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 12: MCP — PASO A PASO 2 ═══════════════ -->
+  <div class="slide" data-section="MCP">
+    <h2 class="fade-up" style="margin-bottom:16px;">Construyendo un MCP Server <span class="cyan">(2/3)</span></h2>
+    <h3 class="fade-up" style="color:var(--highlight-1);">Implementación</h3>
+    <div class="content-left" style="margin-top:10px;">
+      <div class="sequence-container">
+        <div class="sequence-step">
+          <span class="step-num">5</span>
+          <span class="step-text">Implementar la <span class="cyan">lógica de parsing</span> de TMDL y PBIR</span>
+        </div>
+        <div class="sequence-step">
+          <span class="step-num">6</span>
+          <span class="step-text">Añadir <span class="highlight">type hints</span> e input schemas</span>
+        </div>
+        <div class="sequence-step">
+          <span class="step-num">7</span>
+          <span class="step-text">Configurar <span class="accent">transporte</span>: stdio o SSE</span>
+        </div>
+      </div>
+      <div class="visual-block fade-up">
+        <div class="code-block" style="font-size:0.85rem;">
+          <span class="code-label">Python</span>
+<pre style="color:var(--text-primary); margin:0;">
+<span class="code-keyword">from</span> mcp.server <span class="code-keyword">import</span> Server
+
+<span class="code-keyword">class</span> <span class="code-prop">FabricMCP</span>(Server):
+
+    <span class="code-keyword">@tool</span>(<span class="code-string">"parse_tmdl"</span>)
+    <span class="code-keyword">async def</span> <span class="code-prop">parse_tmdl</span>(
+        self,
+        path: <span class="code-string">str</span>
+    ) -> <span class="code-string">SemanticModel</span>:
+        <span class="code-comment">"""Parsea un archivo TMDL
+        y devuelve el modelo."""</span>
+        ...
+</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 13: MCP — PASO A PASO 3 ═══════════════ -->
+  <div class="slide" data-section="MCP">
+    <h2 class="fade-up" style="margin-bottom:16px;">Construyendo un MCP Server <span class="cyan">(3/3)</span></h2>
+    <h3 class="fade-up" style="color:var(--highlight-1);">Puesta en marcha</h3>
+    <div class="content-left" style="margin-top:10px;">
+      <div class="sequence-container">
+        <div class="sequence-step">
+          <span class="step-num">8</span>
+          <span class="step-text">Configurar <span class="cyan">logging</span> y manejo de errores</span>
+        </div>
+        <div class="sequence-step">
+          <span class="step-num">9</span>
+          <span class="step-text">Escribir <span class="highlight">tests</span> para cada herramienta</span>
+        </div>
+        <div class="sequence-step">
+          <span class="step-num">10</span>
+          <span class="step-text">Levantar el servidor: <span class="accent">python -m fabric_mcp</span></span>
+        </div>
+      </div>
+      <div class="visual-block fade-up">
+        <!-- Running server animation -->
+        <svg viewBox="0 0 320 240" width="320" height="240">
+          <!-- Terminal box -->
+          <rect x="10" y="10" width="300" height="220" rx="12" fill="var(--bg-darker)" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>
+          <!-- Title bar -->
+          <rect x="10" y="10" width="300" height="30" rx="12" fill="rgba(255,255,255,0.05)"/>
+          <circle cx="30" cy="25" r="5" fill="#ff5f57"/>
+          <circle cx="48" cy="25" r="5" fill="#ffbd2e"/>
+          <circle cx="66" cy="25" r="5" fill="#28ca41"/>
+          <text x="160" y="29" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle" font-family="monospace">Terminal</text>
+
+          <!-- Terminal content -->
+          <text x="24" y="60" fill="var(--highlight-2)" font-size="11" font-family="monospace">$ python -m fabric_mcp</text>
+          <text x="24" y="82" fill="var(--text-primary)" font-size="10" font-family="monospace" opacity="0.6">INFO: Starting MCP Server...</text>
+          <text x="24" y="100" fill="var(--text-primary)" font-size="10" font-family="monospace" opacity="0.6">INFO: Loading tools...</text>
+          <text x="24" y="118" fill="var(--highlight-1)" font-size="10" font-family="monospace">  ✓ parse_tmdl</text>
+          <text x="24" y="134" fill="var(--highlight-1)" font-size="10" font-family="monospace">  ✓ parse_pbir</text>
+          <text x="24" y="150" fill="var(--highlight-1)" font-size="10" font-family="monospace">  ✓ generate_docs</text>
+          <text x="24" y="166" fill="var(--highlight-1)" font-size="10" font-family="monospace">  ✓ create_mockup_svg</text>
+          <text x="24" y="190" fill="#28ca41" font-size="11" font-family="monospace" font-weight="bold">✓ Server running on stdio</text>
+          <!-- Blinking cursor -->
+          <rect x="24" y="200" width="8" height="14" fill="var(--highlight-2)">
+            <animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/>
+          </rect>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 14: VIBE CODING ═══════════════ -->
+  <div class="slide" data-section="Vibe Coding">
+    <div class="center-content">
+      <h2 class="fade-up">Vibe Coding con<br><span class="highlight">GitHub Copilot</span></h2>
+      <svg viewBox="0 0 280 140" width="280" height="140" class="fade-up" style="margin:12px 0;">
+        <!-- Person -->
+        <circle cx="50" cy="45" r="18" fill="none" stroke="var(--text-primary)" stroke-width="2"/>
+        <line x1="50" y1="63" x2="50" y2="100" stroke="var(--text-primary)" stroke-width="2"/>
+        <line x1="30" y1="80" x2="70" y2="80" stroke="var(--text-primary)" stroke-width="2"/>
+        <text x="50" y="125" fill="var(--text-primary)" font-size="10" text-anchor="middle">Experto</text>
+
+        <!-- Arrow -->
+        <line x1="80" y1="70" x2="120" y2="70" stroke="var(--highlight-1)" stroke-width="2">
+          <animate attributeName="x2" values="110;130;110" dur="1.5s" repeatCount="indefinite"/>
+        </line>
+        <polygon points="120,64 133,70 120,76" fill="var(--highlight-1)">
+          <animate attributeName="points" values="120,64 133,70 120,76;130,64 143,70 130,76;120,64 133,70 120,76" dur="1.5s" repeatCount="indefinite"/>
+        </polygon>
+
+        <!-- Copilot / AI -->
+        <rect x="140" y="35" width="70" height="70" rx="14" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="2">
+          <animate attributeName="stroke-width" values="2;3;2" dur="2s" repeatCount="indefinite"/>
+        </rect>
+        <text x="175" y="65" fill="var(--highlight-2)" font-size="12" font-weight="900" text-anchor="middle">🤖</text>
+        <text x="175" y="82" fill="var(--highlight-2)" font-size="9" font-weight="600" text-anchor="middle">Copilot</text>
+        <text x="175" y="95" fill="var(--text-primary)" font-size="8" text-anchor="middle" opacity="0.5">~100% gen</text>
+
+        <!-- Arrow -->
+        <line x1="215" y1="70" x2="240" y2="70" stroke="var(--accent)" stroke-width="2"/>
+        <polygon points="240,64 253,70 240,76" fill="var(--accent)"/>
+
+        <!-- Output -->
+        <rect x="220" y="30" width="50" height="26" rx="6" fill="rgba(255,193,7,0.08)" stroke="var(--highlight-1)" stroke-width="1"/>
+        <text x="245" y="47" fill="var(--highlight-1)" font-size="8" text-anchor="middle">.py</text>
+        <rect x="220" y="62" width="50" height="26" rx="6" fill="rgba(255,138,101,0.08)" stroke="var(--accent)" stroke-width="1"/>
+        <text x="245" y="79" fill="var(--accent)" font-size="8" text-anchor="middle">tests</text>
+        <rect x="220" y="94" width="50" height="26" rx="6" fill="rgba(0,229,255,0.08)" stroke="var(--highlight-2)" stroke-width="1"/>
+        <text x="245" y="111" fill="var(--highlight-2)" font-size="8" text-anchor="middle">docs</text>
+      </svg>
+      <p class="fade-up" style="max-width:650px; text-align:center; font-size:1.2rem;">
+        Generación casi automática de código...
+        pero con <span class="accent">guardarraíles</span>.
+      </p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 15: GUARDRAILS ═══════════════ -->
+  <div class="slide" data-section="Vibe Coding">
+    <div class="center-content">
+      <h2 class="fade-up">⚠️ Guardarraíles esenciales</h2>
+      <div class="cards-grid" style="margin-top:20px;">
+        <div class="card fade-up" style="border-left:3px solid var(--accent);">
+          <h3 style="color:var(--accent);">🍝 No al Spaghetti</h3>
+          <p>Estructura en clases, módulos bien separados. La tentación de "que funcione" es grande.</p>
+        </div>
+        <div class="card fade-up" style="border-left:3px solid var(--highlight-1);">
+          <h3 style="color:var(--highlight-1);">🌿 Git + Ramas</h3>
+          <p>Siempre control de versiones. Cada feature en su rama. Review obligatorio.</p>
+        </div>
+        <div class="card fade-up" style="border-left:3px solid var(--highlight-2);">
+          <h3 style="color:var(--highlight-2);">🔍 Comprenderlo</h3>
+          <p>No basta con que funcione: hay que poder mantenerlo. Revisa lo que genera el AI.</p>
+        </div>
+        <div class="card fade-up" style="border-left:3px solid var(--text-primary);">
+          <h3>🧑‍🔬 El experto importa</h3>
+          <p>La IA genera, pero el conocimiento del dominio sigue siendo insustituible.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 16: USANDO EL MCP — COPILOT ═══════════════ -->
+  <div class="slide" data-section="Uso del MCP">
+    <div class="content-left">
+      <div class="text-block">
+        <h2 class="fade-up">Usando el MCP con<br><span class="highlight">GitHub Copilot</span></h2>
+        <ul>
+          <li class="fade-up">Instalar la extensión <span class="cyan">MCP</span> en VS Code</li>
+          <li class="fade-up">Configurar <span class="highlight">mcp.json</span> con la ruta al server</li>
+          <li class="fade-up">Copilot detecta las herramientas disponibles automáticamente</li>
+          <li class="fade-up">Interactuar con lenguaje natural en el chat</li>
+        </ul>
+      </div>
+      <div class="visual-block fade-up">
+        <svg viewBox="0 0 280 260" width="280" height="260">
+          <!-- VS Code window -->
+          <rect x="10" y="10" width="260" height="240" rx="12" fill="var(--bg-darker)" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>
+          <rect x="10" y="10" width="260" height="28" rx="12" fill="rgba(255,255,255,0.05)"/>
+          <text x="140" y="28" fill="rgba(255,255,255,0.4)" font-size="10" text-anchor="middle">VS Code</text>
+
+          <!-- Sidebar -->
+          <rect x="10" y="38" width="50" height="212" fill="rgba(255,255,255,0.02)"/>
+          <rect x="20" y="50" width="30" height="4" rx="2" fill="rgba(255,255,255,0.1)"/>
+          <rect x="20" y="60" width="30" height="4" rx="2" fill="rgba(255,255,255,0.1)"/>
+          <rect x="20" y="70" width="30" height="4" rx="2" fill="rgba(255,255,255,0.1)"/>
+          <rect x="20" y="80" width="30" height="4" rx="2" fill="var(--highlight-2)" opacity="0.5"/>
+
+          <!-- Chat bubble -->
+          <rect x="70" y="50" width="190" height="50" rx="8" fill="rgba(0,229,255,0.08)" stroke="var(--highlight-2)" stroke-width="1"/>
+          <text x="80" y="70" fill="var(--text-primary)" font-size="9" font-family="monospace">Parsea el modelo de</text>
+          <text x="80" y="85" fill="var(--highlight-1)" font-size="9" font-family="monospace">AdventureWorks y documéntalo</text>
+
+          <!-- Response bubble -->
+          <rect x="70" y="110" width="190" height="70" rx="8" fill="rgba(255,193,7,0.06)" stroke="var(--highlight-1)" stroke-width="1"/>
+          <text x="80" y="128" fill="var(--highlight-2)" font-size="9" font-family="monospace">🤖 Usando parse_tmdl...</text>
+          <text x="80" y="143" fill="var(--text-primary)" font-size="9" font-family="monospace">Found 12 tables, 47 cols</text>
+          <text x="80" y="158" fill="var(--text-primary)" font-size="9" font-family="monospace">Generating docs...</text>
+          <text x="80" y="173" fill="#28ca41" font-size="9" font-family="monospace">✓ Done!</text>
+
+          <!-- MCP indicator -->
+          <rect x="70" y="195" width="80" height="24" rx="6" fill="rgba(0,229,255,0.12)" stroke="var(--highlight-2)" stroke-width="1">
+            <animate attributeName="stroke-width" values="1;2;1" dur="2s" repeatCount="indefinite"/>
+          </rect>
+          <text x="110" y="211" fill="var(--highlight-2)" font-size="9" font-weight="600" text-anchor="middle">MCP Active</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 17: CLAUDE DESKTOP ═══════════════ -->
+  <div class="slide" data-section="Uso del MCP">
+    <div class="content-left">
+      <div class="text-block">
+        <h2 class="fade-up">La forma más fácil:<br><span class="accent">Claude Desktop</span></h2>
+        <p class="fade-up" style="color:rgba(245,245,245,0.7); margin-bottom:16px; font-size:1.15rem;">
+          Configura el servidor en un JSON y empieza a interactuar.
+        </p>
+        <div class="code-block fade-up" style="font-size:0.85rem;">
+          <span class="code-label">claude_config.json</span>
+<pre style="color:var(--text-primary); margin:0;">
+{
+  <span class="code-prop">"mcpServers"</span>: {
+    <span class="code-prop">"fabric-mcp"</span>: {
+      <span class="code-prop">"command"</span>: <span class="code-string">"python"</span>,
+      <span class="code-prop">"args"</span>: [
+        <span class="code-string">"-m"</span>,
+        <span class="code-string">"fabric_mcp"</span>
+      ]
+    }
+  }
+}
+</pre>
+        </div>
+      </div>
+      <div class="visual-block fade-up">
+        <svg viewBox="0 0 260 240" width="260" height="240">
+          <!-- Claude window -->
+          <rect x="10" y="10" width="240" height="220" rx="16" fill="var(--bg-darker)" stroke="var(--accent)" stroke-width="2"/>
+          <rect x="10" y="10" width="240" height="30" rx="16" fill="rgba(255,138,101,0.1)"/>
+          <text x="130" y="30" fill="var(--accent)" font-size="11" font-weight="700" text-anchor="middle">Claude Desktop</text>
+
+          <!-- Tool chips -->
+          <rect x="24" y="52" width="82" height="22" rx="6" fill="rgba(0,229,255,0.1)" stroke="var(--highlight-2)" stroke-width="1"/>
+          <text x="65" y="67" fill="var(--highlight-2)" font-size="8" text-anchor="middle">parse_tmdl</text>
+          <rect x="114" y="52" width="82" height="22" rx="6" fill="rgba(0,229,255,0.1)" stroke="var(--highlight-2)" stroke-width="1"/>
+          <text x="155" y="67" fill="var(--highlight-2)" font-size="8" text-anchor="middle">generate_docs</text>
+
+          <rect x="24" y="80" width="82" height="22" rx="6" fill="rgba(0,229,255,0.1)" stroke="var(--highlight-2)" stroke-width="1"/>
+          <text x="65" y="95" fill="var(--highlight-2)" font-size="8" text-anchor="middle">create_mockup</text>
+          <rect x="114" y="80" width="82" height="22" rx="6" fill="rgba(0,229,255,0.1)" stroke="var(--highlight-2)" stroke-width="1"/>
+          <text x="155" y="95" fill="var(--highlight-2)" font-size="8" text-anchor="middle">parse_pbir</text>
+
+          <!-- Divider -->
+          <line x1="30" y1="115" x2="230" y2="115" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+
+          <!-- Chat -->
+          <text x="30" y="135" fill="var(--text-primary)" font-size="9" opacity="0.5">Tú:</text>
+          <text x="30" y="150" fill="var(--text-primary)" font-size="10">"Analiza mi modelo y genera</text>
+          <text x="30" y="164" fill="var(--text-primary)" font-size="10">un mockup del report"</text>
+
+          <text x="30" y="185" fill="var(--accent)" font-size="9">Claude:</text>
+          <text x="30" y="200" fill="var(--text-primary)" font-size="10">Perfecto, voy a usar</text>
+          <text x="30" y="214" fill="var(--highlight-2)" font-size="10" font-weight="600">parse_tmdl + create_mockup</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 18: DEMO ═══════════════ -->
+  <div class="slide" data-section="Demo">
+    <div class="center-content">
+      <svg viewBox="0 0 200 200" width="200" height="200" class="fade-up">
+        <!-- Play button -->
+        <circle cx="100" cy="100" r="70" fill="none" stroke="var(--highlight-1)" stroke-width="3">
+          <animate attributeName="r" values="70;75;70" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="stroke-width" values="3;2;3" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="100" cy="100" r="50" fill="none" stroke="var(--highlight-1)" stroke-width="1" opacity="0.3">
+          <animate attributeName="r" values="50;80;50" dur="3s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.3;0;0.3" dur="3s" repeatCount="indefinite"/>
+        </circle>
+        <polygon points="85,70 85,130 130,100" fill="var(--highlight-1)">
+          <animate attributeName="fill" values="#FFC107;#FFD54F;#FFC107" dur="2s" repeatCount="indefinite"/>
+        </polygon>
+      </svg>
+      <h1 class="fade-up" style="font-size:3.5rem;"><span class="highlight">Demo</span> en vivo</h1>
+      <p class="fade-up" style="color:rgba(245,245,245,0.5); font-size:1.1rem;">Fabric MCP + Claude Desktop</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 19: PREGUNTAS ═══════════════ -->
+  <div class="slide" data-section="Cierre">
+    <div class="center-content">
+      <svg viewBox="0 0 160 160" width="160" height="160" class="fade-up">
+        <circle cx="80" cy="80" r="60" fill="none" stroke="var(--highlight-2)" stroke-width="2">
+          <animate attributeName="r" values="60;64;60" dur="2.5s" repeatCount="indefinite"/>
+        </circle>
+        <text x="80" y="95" fill="var(--highlight-2)" font-size="52" font-weight="900" text-anchor="middle">?</text>
+      </svg>
+      <h1 class="fade-up"><span class="cyan">¿Preguntas?</span></h1>
+      <p class="fade-up" style="color:rgba(245,245,245,0.5);">Ahora es vuestro turno</p>
+      <div class="fade-up" style="margin-top: 20px;">
+        <img src="qrdiscord.png" alt="QR Discord" style="width: 150px; height: 150px; border-radius: 12px; border: 2px solid var(--highlight-2);">
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SLIDE 20: AGRADECIMIENTOS ═══════════════ -->
+  <div class="slide" data-section="Cierre">
+    <div class="center-content">
+      <svg viewBox="0 0 120 80" width="120" height="80" class="fade-up" style="margin-bottom:10px;">
+        <!-- Open book -->
+        <path d="M20 65 Q60 50 60 20 Q60 50 100 65 Z" fill="rgba(255,193,7,0.1)" stroke="var(--highlight-1)" stroke-width="1.5"/>
+        <line x1="60" y1="20" x2="60" y2="65" stroke="var(--highlight-1)" stroke-width="1"/>
+        <line x1="30" y1="40" x2="55" y2="35" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <line x1="30" y1="48" x2="55" y2="43" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <line x1="65" y1="35" x2="90" y2="40" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <line x1="65" y1="43" x2="90" y2="48" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+      </svg>
+      <p class="quote fade-up">
+        "Comparte lo que sepas,<br>aprende lo que no"
+      </p>
+      <p class="quote fade-up" style="font-size:1.3rem; color:rgba(245,245,245,0.5); margin-top:6px;">
+        "Share what you know,<br>learn what you don't"
+      </p>
+      <p class="quote-author fade-up">— Fernando G. Guerrero</p>
+
+      <h2 class="fade-up" style="margin-top: 30px; font-size: 2rem;">¡<span class="highlight">Gracias</span>!</h2>
+      <p class="fade-up" style="color:rgba(245,245,245,0.5); font-size:1rem;">Miguel Egea</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Dot Navigation ── -->
+<div class="dot-nav" id="dotNav"></div>
+
+<!-- ── Countdown Timer ── -->
+<div class="countdown" id="countdown" title="Clic para iniciar/pausar">40:00</div>
+
+<!-- ── Keyboard Hint ── -->
+<div class="kb-hint">← → o clic para navegar</div>
+
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotNav = document.getElementById('dotNav');
+  const sectionLabel = document.getElementById('sectionLabel');
+  const progressBar = document.getElementById('progressBar');
+  let current = 0;
+
+  // Build dots
+  slides.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i === 0 ? ' active' : '');
+    dot.addEventListener('click', () => goTo(i));
+    dotNav.appendChild(dot);
+  });
+
+  function goTo(index) {
+    if (index < 0 || index >= slides.length || index === current) return;
+    const forward = index > current;
+    const prev = current;
+
+    // Remove all transition classes first
+    slides.forEach(s => s.classList.remove('active', 'exit-left', 'exit-right', 'enter-left', 'enter-right'));
+
+    // Position the new slide off-screen instantly (no transition)
+    slides[index].style.transition = 'none';
+    slides[index].classList.add(forward ? 'enter-right' : 'enter-left');
+
+    // Force reflow so the position is applied before animating
+    slides[index].offsetHeight;
+
+    // Re-enable transitions
+    slides[index].style.transition = '';
+
+    // Animate old slide out and new slide in
+    slides[prev].classList.add(forward ? 'exit-left' : 'exit-right');
+    slides[index].classList.remove('enter-right', 'enter-left');
+    slides[index].classList.add('active');
+
+    current = index;
+
+    // Cleanup after animation
+    setTimeout(() => {
+      slides.forEach((s, i) => {
+        if (i !== current) {
+          s.classList.remove('active', 'exit-left', 'exit-right', 'enter-left', 'enter-right');
+        }
+      });
+    }, 650);
+
+    updateUI();
+  }
+
+  function updateUI() {
+    // Dots
+    const dots = dotNav.querySelectorAll('.dot');
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+
+    // Section label
+    const section = slides[current].dataset.section || '';
+    sectionLabel.textContent = section;
+
+    // Position section label based on progress
+    const progress = current / (slides.length - 1);
+    const topMin = 60;
+    const topMax = window.innerHeight - 160;
+    sectionLabel.style.top = (topMin + progress * (topMax - topMin)) + 'px';
+
+    // Progress bar
+    progressBar.style.width = ((current / (slides.length - 1)) * 100) + '%';
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      goTo(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goTo(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goTo(slides.length - 1);
+    }
+  });
+
+  // Touch / swipe support
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) goTo(current + (dx < 0 ? 1 : -1));
+  });
+
+  // Click on sides
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.dot-nav') || e.target.closest('a') || e.target.closest('button') || e.target.closest('img[src="qrdiscord.png"]')) return;
+    const x = e.clientX / window.innerWidth;
+    if (x > 0.65) goTo(current + 1);
+    else if (x < 0.35) goTo(current - 1);
+  });
+
+  // Initial UI
+  updateUI();
+
+  // Resize handler for section label
+  window.addEventListener('resize', updateUI);
+
+  // ── Countdown Timer (40 min) ──
+  const countdownEl = document.getElementById('countdown');
+  let totalSeconds = 40 * 60;
+  let timerRunning = false;
+  let timerInterval = null;
+  let lastPulseAt = null; // track which 5-min mark we last pulsed at
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function updateCountdown() {
+    if (totalSeconds <= 0) {
+      totalSeconds = 0;
+      clearInterval(timerInterval);
+      timerRunning = false;
+      countdownEl.textContent = '0:00';
+      countdownEl.classList.add('warn');
+      return;
+    }
+    totalSeconds--;
+    countdownEl.textContent = formatTime(totalSeconds);
+
+    const remaining = totalSeconds;
+    const minutesLeft = remaining / 60;
+
+    // Red color when <= 10 minutes
+    if (remaining <= 600) {
+      countdownEl.classList.add('warn');
+    } else {
+      countdownEl.classList.remove('warn');
+    }
+
+    // Pulse logic:
+    // Every 5-min mark (35:00, 30:00, 25:00...) → pulse
+    // When <= 10 min, pulse every 1-min mark
+    const currentMinute = Math.floor(remaining / 60);
+    if (remaining % 60 === 0 && remaining > 0) {
+      const shouldPulse = remaining <= 600 || (remaining % 300 === 0);
+      if (shouldPulse && lastPulseAt !== remaining) {
+        lastPulseAt = remaining;
+        countdownEl.classList.remove('pulse');
+        void countdownEl.offsetHeight;
+        countdownEl.classList.add('pulse');
+        setTimeout(() => countdownEl.classList.remove('pulse'), 700);
+      }
+    }
+  }
+
+  countdownEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (timerRunning) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      countdownEl.style.opacity = '0.6';
+    } else {
+      timerInterval = setInterval(updateCountdown, 1000);
+      timerRunning = true;
+      countdownEl.style.opacity = '1';
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
